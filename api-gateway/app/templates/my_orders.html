@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Đơn hàng của tôi</title>
+    <style>
+      body {
+        font-family: "Segoe UI", sans-serif;
+        background: #f0f2f5;
+        padding: 20px;
+      }
+      .container {
+        max-width: 900px;
+        margin: auto;
+        background: white;
+        padding: 25px;
+        border-radius: 12px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+      }
+      h2 {
+        color: #2d3748;
+        border-bottom: 2px solid #edf2f7;
+        padding-bottom: 15px;
+        margin-top: 0;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 20px;
+      }
+      th,
+      td {
+        padding: 15px;
+        text-align: left;
+        border-bottom: 1px solid #edf2f7;
+      }
+      th {
+        background: #f8fafc;
+        color: #64748b;
+        font-size: 13px;
+        text-transform: uppercase;
+      }
+
+      .main-row {
+        cursor: pointer;
+        transition: 0.2s;
+      }
+      .main-row:hover {
+        background-color: #f8fafc;
+      }
+      .details-row {
+        background-color: #f1f5f9;
+        display: none;
+      } /* Mặc định giấu đi */
+
+      .status {
+        padding: 6px 12px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: bold;
+        display: inline-block;
+      }
+      .status-cho {
+        background: #fef3c7;
+        color: #92400e;
+      }
+      .status-giao {
+        background: #dcfce7;
+        color: #166534;
+      }
+      .price {
+        font-weight: bold;
+        color: #e53e3e;
+        font-size: 16px;
+      }
+      .btn-back {
+        display: inline-block;
+        background: #3182ce;
+        color: white;
+        padding: 10px 20px;
+        border-radius: 6px;
+        text-decoration: none;
+        margin-bottom: 20px;
+        font-weight: bold;
+      }
+
+      /* CSS cho phần chi tiết */
+      .details-box {
+        display: flex;
+        justify-content: space-between;
+        gap: 20px;
+        padding: 15px;
+      }
+      .details-col {
+        flex: 1;
+      }
+      .details-col h4 {
+        margin: 0 0 10px 0;
+        color: #475569;
+        font-size: 14px;
+        text-transform: uppercase;
+      }
+      .item-list {
+        margin: 0;
+        padding-left: 20px;
+        font-size: 14px;
+        color: #334155;
+      }
+      .shipment-card {
+        background: white;
+        padding: 15px;
+        border-radius: 8px;
+        border: 1px solid #e2e8f0;
+        font-size: 14px;
+        color: #334155;
+      }
+      .voucher-tag {
+        background: #fef08a;
+        color: #854d0e;
+        font-size: 12px;
+        padding: 4px 8px;
+        border-radius: 4px;
+        font-weight: 600;
+        display: inline-block;
+        margin-top: 5px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <a href="/books/" class="btn-back">← Tiếp tục mua sắm</a>
+      <h2>📦 Lịch sử đơn hàng</h2>
+      <p style="color: #64748b; font-size: 14px">
+        💡 Bấm vào một đơn hàng bất kỳ để xem chi tiết sản phẩm và vận chuyển.
+      </p>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Mã đơn</th>
+            <th>Ngày đặt</th>
+            <th>Tổng thanh toán</th>
+            <th>Trạng thái</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for o in orders %}
+          <tr class="main-row" onclick="toggleDetails('detail-{{ o.id }}')">
+            <td><strong>#{{ o.id }}</strong></td>
+            <td>{{ o.created_at|slice:":10" }}</td>
+            <td>
+              <div class="price">{{ o.total_amount }} VNĐ</div>
+            </td>
+            <td>
+              <span
+                class="status {% if o.status == 'Chờ xác nhận' %}status-cho{% else %}status-giao{% endif %}"
+              >
+                {{ o.status }}
+              </span>
+            </td>
+            <td>
+              <a
+                href="/order-detail/{{ o.id }}/"
+                style="color: #3182ce; font-weight: bold; text-decoration: none"
+              >
+                Xem chi tiết
+              </a>
+            </td>
+          </tr>
+
+          <tr id="detail-{{ o.id }}" class="details-row">
+            <td colspan="4">
+              <div class="details-box">
+                <div class="details-col">
+                  <h4>🛒 Sản phẩm đã mua</h4>
+                  <ul class="item-list">
+                    {% for item in o.items %}
+                    <li>
+                      {{ item.book_title }}
+                      <strong>(x{{ item.quantity }})</strong> - {{ item.price
+                      }}đ
+                    </li>
+                    {% endfor %}
+                  </ul>
+                  {% if o.voucher_code %}
+                  <div class="voucher-tag" style="margin-left: 20px">
+                    🎫 Áp dụng: {{ o.voucher_code }} (Giảm {{ o.discount_amount
+                    }}đ)
+                  </div>
+                  {% endif %}
+                </div>
+                <div class="details-col">
+                  <h4>🚚 Thông tin giao hàng</h4>
+                  <div class="shipment-card">
+                    <p style="margin: 0 0 5px 0">
+                      <strong>Địa chỉ:</strong> {{ o.address }}
+                    </p>
+
+                    {% if o.shipment %}
+                    <hr
+                      style="
+                        border: none;
+                        border-top: 1px solid #e2e8f0;
+                        margin: 10px 0;
+                      "
+                    />
+                    <p style="margin: 0 0 5px 0; color: #2563eb">
+                      <strong>Mã vận đơn:</strong> {{ o.shipment.tracking_code
+                      }}
+                    </p>
+                    <p style="margin: 0 0 5px 0">
+                      <strong>Hãng vận chuyển:</strong> {{ o.shipment.carrier }}
+                    </p>
+                    <p style="margin: 0">
+                      <strong>Trạng thái giao:</strong>
+                      <span style="color: #d97706; font-weight: bold"
+                        >{{ o.shipment.status }}</span
+                      >
+                    </p>
+                    {% else %}
+                    <p style="margin: 10px 0 0 0; color: #dc2626">
+                      Đơn hàng chưa có mã vận đơn.
+                    </p>
+                    {% endif %}
+                  </div>
+                </div>
+              </div>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td
+              colspan="4"
+              style="text-align: center; padding: 40px; color: #94a3b8"
+            >
+              Bạn chưa có đơn hàng nào.
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <script>
+      function toggleDetails(rowId) {
+        var row = document.getElementById(rowId);
+        if (row.style.display === "none" || row.style.display === "") {
+          row.style.display = "table-row";
+        } else {
+          row.style.display = "none";
+        }
+      }
+    </script>
+  </body>
+</html>

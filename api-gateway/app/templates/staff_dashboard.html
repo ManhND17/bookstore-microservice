@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Trang Quản Trị Sách</title>
+    <style>
+      body {
+        font-family: "Segoe UI", Tahoma, sans-serif;
+        background-color: #f4f7f6;
+        padding: 20px;
+        margin: 0;
+      }
+      .container {
+        max-width: 1200px;
+        margin: 0 auto;
+      }
+      .header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        background: #8e44ad;
+        color: white;
+        padding: 15px 30px;
+        border-radius: 8px;
+        margin-bottom: 20px;
+      }
+      /* Cụm menu bên phải header */
+      .nav-menu {
+        display: flex;
+        gap: 15px;
+      }
+      .header a {
+        color: white;
+        text-decoration: none;
+        font-weight: bold;
+        padding: 8px 15px;
+        border-radius: 5px;
+        transition: 0.2s;
+      }
+      .btn-order { background: #2980b9; } /* Màu xanh cho nút Đơn hàng */
+      .btn-order:hover { background: #1c5982; }
+      
+      .btn-logout { background: #c0392b; } /* Màu đỏ cho nút Đăng xuất */
+      .btn-logout:hover { background: #962d22; }
+
+      .panel {
+        background: white;
+        padding: 25px;
+        border-radius: 8px;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+        margin-bottom: 30px;
+      }
+      h3 {
+        margin-top: 0;
+        color: #2c3e50;
+        border-bottom: 2px solid #ecf0f1;
+        padding-bottom: 10px;
+      }
+
+      /* Form thêm sách */
+      .form-row {
+        display: flex;
+        gap: 15px;
+        margin-bottom: 15px;
+      }
+      .form-row input,
+      .form-row select {
+        flex: 1;
+        padding: 10px;
+        border: 1px solid #ccc;
+        border-radius: 5px;
+      }
+      .btn-add {
+        background: #27ae60;
+        color: white;
+        border: none;
+        padding: 10px 20px;
+        font-weight: bold;
+        border-radius: 5px;
+        cursor: pointer;
+      }
+
+      /* Bảng hiển thị sách */
+      table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+      th,
+      td {
+        padding: 12px;
+        text-align: left;
+        border-bottom: 1px solid #eee;
+      }
+      th {
+        background-color: #f8f9fa;
+      }
+      .btn-delete {
+        background: #e74c3c;
+        color: white;
+        border: none;
+        padding: 6px 12px;
+        border-radius: 4px;
+        cursor: pointer;
+        text-decoration: none;
+      }
+      .btn-update {
+        background: #f39c12;
+        color: white;
+        border: none;
+        padding: 6px 12px;
+        border-radius: 4px;
+        cursor: pointer;
+      }
+      .price-input {
+        width: 80px;
+        padding: 5px;
+        margin-right: 5px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="header">
+        <h2>Hệ thống Quản trị (Staff: {{ staff_name }})</h2>
+        <div class="nav-menu">
+          <a href="/staff/orders/" class="btn-order">📦 Quản lý Đơn hàng</a>
+          <a href="/staff/logout/" class="btn-logout">Đăng xuất</a>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>➕ Thêm Sách Mới</h3>
+        <form action="/staff/add-book/" method="POST">
+          {% csrf_token %}
+          <div class="form-row">
+            <input type="text" name="title" placeholder="Tên sách" required />
+            <input type="text" name="author" placeholder="Tác giả" required />
+            <input
+              type="number"
+              step="0.01"
+              name="price"
+              placeholder="Giá tiền"
+              required
+            />
+            <input
+              type="number"
+              name="stock"
+              placeholder="Số lượng kho"
+              required
+            />
+          </div>
+          <div class="form-row">
+            <select name="category">
+              <option value="">-- Chọn Thể loại --</option>
+              {% for cat in categories %}
+              <option value="{{ cat.id }}">{{ cat.name }}</option>
+              {% endfor %}
+            </select>
+            <select name="publisher">
+              <option value="">-- Chọn Nhà xuất bản --</option>
+              {% for pub in publishers %}
+              <option value="{{ pub.id }}">{{ pub.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <button type="submit" class="btn-add">Thêm vào kho</button>
+        </form>
+      </div>
+      <div class="panel" style="border-left: 5px solid #f1c40f">
+        <h3>🎫 Quản lý Voucher</h3>
+        <form action="/staff/add-voucher/" method="POST">
+          {% csrf_token %}
+          <div class="form-row">
+            <input
+              type="text"
+              name="code"
+              placeholder="Mã (VD: GIAM50K)"
+              required
+            />
+            <input type="number" name="discount_percent" placeholder="% Giảm" />
+            <input
+              type="number"
+              name="discount_amount"
+              placeholder="Số tiền giảm thẳng"
+            />
+          </div>
+          <div class="form-row">
+            <input
+              type="number"
+              name="min_order_value"
+              placeholder="Đơn tối thiểu"
+            />
+            <input
+              type="datetime-local"
+              name="expiry_date"
+              required
+              title="Ngày hết hạn"
+            />
+            <button
+              type="submit"
+              class="btn-add"
+              style="background: #f1c40f; color: #2c3e50"
+            >
+              Tạo mã
+            </button>
+          </div>
+        </form>
+        <table style="margin-top: 20px">
+          <thead>
+            <tr>
+              <th>Mã</th>
+              <th>Giảm (%)</th>
+              <th>Giảm (VNĐ)</th>
+              <th>Đơn tối thiểu</th>
+              <th>Hết hạn</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for v in vouchers %}
+            <tr>
+              <td><strong>{{ v.code }}</strong></td>
+              <td>{{ v.discount_percent }}%</td>
+              <td>{{ v.discount_amount }}</td>
+              <td>{{ v.min_order_value }}</td>
+              <td>{{ v.expiry_date|slice:":10" }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="panel">
+        <h3>📚 Danh mục Sách trong kho</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Tên Sách</th>
+              <th>Tác giả</th>
+              <th>Thể loại</th>
+              <th>NXB</th>
+              <th>Cập nhật Giá</th>
+              <th>Thao tác</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for book in books %}
+            <tr>
+              <td>#{{ book.id }}</td>
+              <td><strong>{{ book.title }}</strong></td>
+              <td>{{ book.author }}</td>
+              <td>{{ book.category_name|default:"-" }}</td>
+              <td>{{ book.publisher_name|default:"-" }}</td>
+              <td>
+                <form
+                  action="/staff/update-price/{{ book.id }}/"
+                  method="POST"
+                  style="display: flex"
+                >
+                  {% csrf_token %}
+                  <input
+                    type="number"
+                    step="0.01"
+                    name="new_price"
+                    value="{{ book.price }}"
+                    class="price-input"
+                    required
+                  />
+                  <button type="submit" class="btn-update">Lưu</button>
+                </form>
+              </td>
+              <td>
+                <form
+                  action="/staff/delete-book/{{ book.id }}/"
+                  method="POST"
+                  onsubmit="
+                    return confirm('Bạn có chắc chắn muốn xóa sách này?');
+                  "
+                >
+                  {% csrf_token %}
+                  <button type="submit" class="btn-delete">Xóa</button>
+                </form>
+              </td>
+            </tr>
+            {% empty %}
+            <tr>
+              <td colspan="7" style="text-align: center">
+                Kho đang trống. Hãy thêm sách mới!
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Thông tin đơn hàng</title>
+    <style>
+      body { font-family: "Segoe UI", Tahoma, sans-serif; background-color: #f0f2f5; padding: 20px; display: flex; justify-content: center; align-items: center; min-height: 90vh; margin: 0; }
+      .checkout-card { background: white; padding: 30px; border-radius: 12px; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08); width: 100%; max-width: 550px; }
+      h2 { color: #1a1a1a; text-align: center; margin-top: 0; border-bottom: 2px solid #f0f2f5; padding-bottom: 15px; font-weight: 700; }
+      
+      /* CSS Bảng sản phẩm */
+      .item-table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+      .item-table th, .item-table td { padding: 10px; border-bottom: 1px solid #edf2f7; text-align: left; font-size: 14px; color: #2d3748;}
+      .item-table th { background: #f8fafc; font-weight: 600; color: #718096; }
+      .item-table td.price-col { font-weight: bold; color: #e53e3e; text-align: right;}
+
+      /* Thông tin hóa đơn */
+      .bill-info { background: #f8f9fa; padding: 20px; border-radius: 10px; margin-bottom: 25px; border: 1px solid #edf2f7; }
+      .bill-info div { display: flex; justify-content: space-between; margin-bottom: 12px; color: #4a5568; }
+      .total { font-size: 22px; font-weight: 800; color: #e53e3e; border-top: 2px dashed #cbd5e0; padding-top: 15px; margin-top: 10px; }
+
+      /* Form styling */
+      .form-group { margin-bottom: 20px; }
+      .form-group label.title { display: block; margin-bottom: 10px; color: #2d3748; font-weight: 600; font-size: 15px; }
+      .form-group input[type="text"], .form-group textarea { width: 100%; padding: 12px 15px; border: 1.5px solid #e2e8f0; border-radius: 8px; box-sizing: border-box; transition: all 0.3s; }
+      .form-group input:focus, .form-group textarea:focus { border-color: #3182ce; outline: none; box-shadow: 0 0 0 3px rgba(66, 153, 225, 0.15); }
+
+      /* Voucher Section */
+      .voucher-box { display: flex; gap: 8px; margin-bottom: 5px; }
+      .btn-apply { background: #4a5568; color: white; border: none; padding: 0 20px; border-radius: 8px; font-weight: 600; cursor: pointer; transition: 0.2s; white-space: nowrap; }
+      .btn-apply:hover { background: #2d3748; }
+      #voucher_msg { font-size: 13px; font-weight: 500; min-height: 18px; margin: 5px 0 0 0; }
+
+      /* Payment Methods */
+      .payment-methods { background: #fff; border: 1.5px solid #e2e8f0; border-radius: 8px; overflow: hidden; }
+      .radio-option { display: flex; align-items: center; padding: 12px 15px; cursor: pointer; transition: background 0.2s; }
+      .radio-option:hover { background: #f7fafc; }
+      .radio-option:not(:last-child) { border-bottom: 1px solid #edf2f5; }
+      .radio-option input[type="radio"] { margin-right: 12px; width: 18px; height: 18px; accent-color: #27ae60; }
+
+      .btn-pay { background-color: #27ae60; color: white; border: none; padding: 16px; width: 100%; border-radius: 8px; font-size: 18px; font-weight: 700; cursor: pointer; transition: 0.3s; margin-top: 10px; box-shadow: 0 4px 12px rgba(39, 174, 96, 0.2); }
+      .btn-pay:hover { background-color: #219150; transform: translateY(-1px); box-shadow: 0 6px 15px rgba(39, 174, 96, 0.3); }
+      .btn-back { display: block; text-align: center; margin-top: 20px; color: #718096; text-decoration: none; font-size: 14px; font-weight: 500; }
+      .btn-back:hover { color: #2d3748; text-decoration: underline; }
+      .error-msg { color: #c53030; background: #fff5f5; border: 1px solid #feb2b2; padding: 12px; border-radius: 8px; text-align: center; margin-bottom: 20px; font-size: 14px; }
+    </style>
+  </head>
+  <body>
+    <div class="checkout-card">
+      <h2>Thông tin thanh toán</h2>
+
+      {% if error %}
+      <div class="error-msg">⚠️ {{ error }}</div>
+      {% endif %}
+
+      <table class="item-table">
+        <thead>
+            <tr>
+                <th>Sản phẩm</th>
+                <th style="text-align: center;">SL</th>
+                <th style="text-align: right;">Thành tiền</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in items %}
+            <tr>
+                <td>{{ item.title }}</td>
+                <td style="text-align: center;">x{{ item.quantity }}</td>
+                <td class="price-col">{{ item.total_price }}đ</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+      </table>
+
+      <div class="bill-info">
+        <div>
+          <span>Khách hàng:</span>
+          <strong>{{ request.session.customer_name }}</strong>
+        </div>
+        <div>
+          <span>Tạm tính:</span>
+          <strong id="base_amount_val">{{ total_amount }}</strong> VNĐ
+        </div>
+        <div style="color: #27ae60; font-weight: 600">
+          <span>Giảm giá Voucher:</span> -<span id="discount_display">0</span> VNĐ
+        </div>
+        <div class="total">
+          <span>Cần thanh toán:</span>
+          <span id="final_total_display">{{ total_amount }}</span> VNĐ
+        </div>
+      </div>
+
+      <form action="/process-checkout/" method="POST">
+        {% csrf_token %}
+        <input type="hidden" name="total_amount" id="hidden_total_amount" value="{{ total_amount }}" />
+
+        <div class="form-group">
+          <label class="title">Mã giảm giá</label>
+          <div class="voucher-box">
+            <input type="text" name="voucher_code" id="voucher_input" placeholder="Nhập mã giảm giá (Nếu có)..." />
+            <button type="button" class="btn-apply" onclick="checkVoucher()">Áp dụng</button>
+          </div>
+          <p id="voucher_msg"></p>
+        </div>
+
+        <div class="form-group">
+          <label class="title">Địa chỉ nhận hàng</label>
+          <textarea rows="3" name="address" placeholder="Số nhà, tên đường, phường/xã..." required></textarea>
+        </div>
+
+        <div class="form-group">
+          <label class="title">Phương thức thanh toán</label>
+          <div class="payment-methods">
+            <label class="radio-option">
+              <input type="radio" name="payment_method" value="cod" checked />
+              <span>💵 Thanh toán khi nhận hàng (COD)</span>
+            </label>
+            <label class="radio-option">
+              <input type="radio" name="payment_method" value="vnpay" />
+              <span>💳 Thanh toán trực tuyến VNPay</span>
+            </label>
+          </div>
+        </div>
+
+        <button type="submit" class="btn-pay">🚀 Xác nhận đặt hàng</button>
+      </form>
+
+      <a href="/my-cart/" class="btn-back">← Quay lại giỏ hàng sửa đổi</a>
+    </div>
+
+    <script>
+      function checkVoucher() {
+        const codeInput = document.getElementById("voucher_input");
+        const code = codeInput.value.trim();
+        const msg = document.getElementById("voucher_msg");
+        const btn = document.querySelector(".btn-apply");
+
+        const baseAmountElement = document.getElementById("base_amount_val");
+        if (!baseAmountElement) return;
+        const rawAmount = baseAmountElement.innerText;
+        const baseAmount = parseFloat(rawAmount.replace(/[^0-9.-]+/g, ""));
+
+        if (!code) {
+          msg.innerText = "⚠️ Vui lòng nhập mã!";
+          msg.style.color = "#e53e3e";
+          return;
+        }
+
+        btn.innerText = "⏳...";
+        btn.disabled = true;
+
+        fetch("/check-voucher-api/", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-CSRFToken": "{{ csrf_token }}",
+          },
+          body: JSON.stringify({ code: code, order_value: baseAmount }),
+        })
+          .then((res) => res.json())
+          .then((data) => {
+            btn.innerText = "Áp dụng";
+            btn.disabled = false;
+
+            if (data.valid) {
+              msg.innerText = "✅ " + data.message;
+              msg.style.color = "#2f855a";
+
+              const discount = parseFloat(data.discount_amount);
+              const finalTotal = baseAmount - discount;
+
+              // Chỉ cập nhật phần hiển thị (chữ) cho người dùng thấy
+              document.getElementById("discount_display").innerText = discount.toLocaleString();
+              document.getElementById("final_total_display").innerText = finalTotal.toLocaleString();
+              
+              // QUAN TRỌNG: Đã xóa dòng cập nhật "hidden_total_amount" ở đây
+              // Server sẽ nhận giá gốc và tự trừ Voucher, đảm bảo chính xác 100%
+              
+            } else {
+              msg.innerText = "❌ " + data.message;
+              msg.style.color = "#e53e3e";
+            }
+          })
+          .catch((err) => {
+            btn.innerText = "Áp dụng";
+            btn.disabled = false;
+            msg.innerText = "❌ Lỗi kết nối!";
+          });
+      }
+    </script>
+  </body>
+</html>

@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cửa hàng Sách</title>
+    <style>
+        /* CSS làm đẹp giao diện */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f7f6;
+            margin: 0;
+            padding: 20px;
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background-color: #2c3e50;
+            color: white;
+            padding: 15px 30px;
+            border-radius: 8px;
+            margin-bottom: 30px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .header a {
+            color: #f1c40f;
+            text-decoration: none;
+            margin-left: 20px;
+            font-weight: bold;
+            font-size: 16px;
+        }
+        .header a:hover {
+            color: #fff;
+        }
+        .book-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 25px;
+        }
+        .book-card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            transition: transform 0.2s;
+        }
+        .book-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+        }
+        .book-title {
+            font-size: 20px;
+            color: #34495e;
+            margin: 0 0 10px 0;
+        }
+        .book-info {
+            font-size: 14px;
+            color: #7f8c8d;
+            margin-bottom: 8px;
+        }
+        .book-price {
+            font-size: 18px;
+            color: #e74c3c;
+            font-weight: bold;
+            margin: 15px 0;
+            text-align: right;
+        }
+        .add-to-cart-btn {
+            background-color: #27ae60;
+            color: white;
+            border: none;
+            padding: 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 15px;
+            font-weight: bold;
+            width: 100%;
+            transition: background 0.3s;
+        }
+        .add-to-cart-btn:hover {
+            background-color: #2ecc71;
+        }
+        .empty-msg {
+            text-align: center;
+            font-size: 18px;
+            color: #7f8c8d;
+            grid-column: 1 / -1;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h2>📚 Kho Sách Microservices (Xin chào, {{ request.session.customer_name|default:"Khách" }})</h2>
+        <div>
+            <a href="/my-orders/">📦 Đơn hàng của tôi</a> 
+            <a href="/my-cart/">🛒 Giỏ hàng</a>
+            {% if request.session.customer_id %}
+                <a href="/logout/">Đăng xuất</a>
+            {% else %}
+                <a href="/login/">Đăng nhập</a>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="book-grid">
+        {% for book in books %}
+            <div class="book-card">
+                <div>
+                    <h3 class="book-title">{{ book.title }}</h3>
+                    
+                    <div class="book-info">👤 Tác giả: {{ book.author|default:"Đang cập nhật" }}</div>
+                    <div class="book-info">📦 Tồn kho: {{ book.stock|default:"0" }} cuốn</div>
+                    <p><strong>Thể loại:</strong> <span style="color: #3498db;">{{ book.category_name|default:"Chưa phân loại" }}</span></p>
+                    <p><strong>NXB:</strong> <span style="color: #e67e22;">{{ book.publisher_name|default:"Đang cập nhật" }}</span></p>
+                </div>
+                
+                <div>
+                    <div class="book-price">💰 Giá: {{ book.price }} VNĐ</div>
+                    
+                    <form action="/add-to-cart/{{ book.id }}/" method="POST">
+                        {% csrf_token %}
+                        <button type="submit" class="add-to-cart-btn">➕ Thêm vào giỏ</button>
+                    </form>
+                </div>
+            </div>
+        {% empty %}
+            <div class="empty-msg">Hiện tại chưa có cuốn sách nào trong kho! Thêm sách từ book-service nhé.</div>
+        {% endfor %}
+    </div>
+
+</body>
+</html>

@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Quản lý đơn hàng</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #f4f7f6; padding: 20px; }
+        .container { max-width: 1200px; margin: auto; background: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+        h2 { color: #8e44ad; border-bottom: 2px solid #eee; padding-bottom: 15px; margin-top: 0; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #eee; vertical-align: top;}
+        th { background: #8e44ad; color: white; }
+        .btn-back { display: inline-block; color: #8e44ad; text-decoration: none; font-weight:bold; margin-bottom: 15px;}
+        .item-list { margin: 0; padding-left: 15px; font-size: 13px; color: #333; }
+        .voucher-info { color: #d35400; font-size: 12px; font-weight: bold; margin-top: 5px; display: inline-block; background: #fdebd0; padding: 3px 6px; border-radius: 4px;}
+        
+        /* Form cập nhật trạng thái */
+        .status-form { display: flex; flex-direction: column; gap: 10px; background: #f8f9fa; padding: 10px; border-radius: 8px; border: 1px solid #e9ecef;}
+        .status-form select { padding: 6px; border-radius: 4px; border: 1px solid #ccc; font-size: 13px; width: 100%;}
+        .status-label { font-size: 11px; color: #6c757d; font-weight: bold; text-transform: uppercase; margin-bottom: 2px; display: block;}
+        .btn-update { background: #3498db; color: white; border: none; padding: 6px 10px; border-radius: 4px; cursor: pointer; font-weight: bold; transition: 0.2s; width: 100%;}
+        .btn-update:hover { background: #2980b9; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="/staff/dashboard/" class="btn-back">← Quay lại Dashboard</a>
+        <h2>🚚 Hệ thống Xử lý Đơn Hàng</h2>
+        
+        <table>
+            <thead>
+                <tr>
+                    <th>Mã Đơn</th>
+                    <th>Khách hàng</th>
+                    <th width="30%">Sản phẩm (Cần lấy kho)</th>
+                    <th>Tổng tiền</th>
+                    <th width="25%">Cập nhật Trạng thái</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for o in orders %}
+                <tr>
+                    <td>
+                        <strong>#{{ o.id }}</strong><br>
+                        {% if o.shipment %}
+                        <span style="font-size: 11px; color: #27ae60; font-weight: bold;">MVD: {{ o.shipment.tracking_code }}</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        ID: KH-{{ o.customer_id }}<br>
+                        <small style="color:gray;">{{ o.address }}</small>
+                    </td>
+                    <td>
+                        <ul class="item-list">
+                            {% for item in o.items %}
+                                <li>{{ item.book_title }} - <strong>SL: {{ item.quantity }}</strong></li>
+                            {% endfor %}
+                        </ul>
+                    </td>
+                    <td>
+                        <strong style="color: #e74c3c;">{{ o.total_amount }}</strong>
+                        {% if o.voucher_code %}
+                            <br><div class="voucher-info">🏷️ {{ o.voucher_code }} (-{{ o.discount_amount }})</div>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <form action="/staff/ship-order/{{ o.id }}/" method="POST" class="status-form">
+                            {% csrf_token %}
+                            <div>
+                                <span class="status-label">Trạng thái Đơn hàng</span>
+                                <select name="order_status">
+                                    <option value="Chờ xác nhận" {% if o.status == 'Chờ xác nhận' %}selected{% endif %}>Chờ xác nhận</option>
+                                    <option value="Đang xử lý" {% if o.status == 'Đang xử lý' %}selected{% endif %}>Đang xử lý</option>
+                                    <option value="Hoàn thành" {% if o.status == 'Hoàn thành' %}selected{% endif %}>Hoàn thành</option>
+                                    <option value="Đã hủy" {% if o.status == 'Đã hủy' %}selected{% endif %}>Đã hủy</option>
+                                </select>
+                            </div>
+                            <div>
+                                <span class="status-label">Trạng thái Vận chuyển</span>
+                                <select name="ship_status">
+                                    <option value="Chờ lấy hàng" {% if o.shipment.status == 'Chờ lấy hàng' %}selected{% endif %}>Chờ lấy hàng</option>
+                                    <option value="Đang giao cho Shipper" {% if o.shipment.status == 'Đang giao cho Shipper' %}selected{% endif %}>Đang giao cho Shipper</option>
+                                    <option value="Đang giao hàng" {% if o.shipment.status == 'Đang giao hàng' %}selected{% endif %}>Đang giao hàng</option>
+                                    <option value="Giao thành công" {% if o.shipment.status == 'Giao thành công' %}selected{% endif %}>Giao thành công</option>
+                                </select>
+                            </div>
+                            <button type="submit" class="btn-update">💾 Lưu cập nhật</button>
+                        </form>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="5" style="text-align:center; padding: 30px;">Hệ thống chưa có đơn hàng nào.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</body>
+</html>

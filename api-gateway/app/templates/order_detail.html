@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Chi tiết đơn hàng #{{ order.id }}</title>
+    <style>
+        /* Reset box-sizing để thẻ không bị phình to */
+        * { box-sizing: border-box; }
+        
+        body { font-family: 'Segoe UI', sans-serif; background: #f4f7f6; padding: 40px; color: #333; margin: 0;}
+        .container { max-width: 900px; margin: auto; background: white; padding: 30px; border-radius: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.05); overflow: hidden; /* Khóa không cho tràn viền */ }
+        .header-box { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #eee; padding-bottom: 20px; margin-bottom: 25px; }
+        .status-badge { padding: 8px 15px; border-radius: 30px; font-weight: bold; font-size: 14px; background: #e0e7ff; color: #4338ca; }
+        
+        .section { margin-bottom: 30px; }
+        .section h3 { font-size: 18px; color: #1e293b; border-left: 4px solid #8e44ad; padding-left: 10px; margin-bottom: 15px; }
+        
+        /* Bảng sản phẩm */
+        .product-table { width: 100%; border-collapse: collapse; table-layout: fixed; } 
+        .product-table th { text-align: left; color: #64748b; font-size: 13px; padding: 10px; border-bottom: 1px solid #eee; background: #f8fafc; }
+        .product-table td { padding: 15px 10px; border-bottom: 1px solid #f1f5f9; vertical-align: top; word-wrap: break-word;}
+        
+        /* BOX THÔNG TIN - ĐÃ FIX LỖI TRÀN VIỀN */
+        .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: stretch; margin-bottom: 10px;}
+        .info-grid .section { margin-bottom: 0; display: flex; flex-direction: column; }
+        .info-card { background: #f8fafc; padding: 20px; border-radius: 10px; border: 1px solid #e2e8f0; line-height: 1.6; flex-grow: 1; /* Tự động kéo dài vừa vặn */ }
+        
+        .price-summary { text-align: right; margin-top: 20px; font-size: 18px; padding-top: 15px; border-top: 1px dashed #cbd5e1;}
+        .btn-back { text-decoration: none; color: #64748b; font-weight: bold; margin-bottom: 20px; display: inline-block; transition: 0.2s;}
+        .btn-back:hover { color: #1e293b; }
+
+        /* Form đánh giá */
+        .review-box { margin-top: 12px; background: #fffbeb; padding: 15px; border-radius: 8px; border: 1px dashed #fbbf24; width: 100%; }
+        .review-box select { padding: 8px; border-radius: 4px; border: 1px solid #fcd34d; outline: none; margin-bottom: 10px; width: 100%; font-size: 13px; background: white;}
+        .input-group { display: flex; gap: 10px; align-items: stretch; }
+        .review-box input[type="text"] { flex: 1; padding: 10px; border: 1px solid #fcd34d; border-radius: 4px; font-size: 13px; outline: none; }
+        .btn-submit-review { background: #f59e0b; color: white; border: none; padding: 0 15px; border-radius: 4px; cursor: pointer; font-weight: bold; transition: 0.2s; white-space: nowrap;}
+        .btn-submit-review:hover { background: #d97706; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="/my-orders/" class="btn-back">← Quay lại danh sách</a>
+        
+        <div class="header-box">
+            <div>
+                <h1 style="margin:0">Đơn hàng #{{ order.id }}</h1>
+                <small style="color:gray">Ngày đặt: {{ order.created_at|slice:":10" }}</small>
+            </div>
+            <div class="status-badge">{{ order.status }}</div>
+        </div>
+
+        <div class="section">
+            <h3>🛒 Sản phẩm đã mua</h3>
+            <table class="product-table">
+                <thead>
+                    <tr>
+                        <th style="width: 55%;">Tên sách</th>
+                        <th style="width: 15%; text-align: center;">Số lượng</th>
+                        <th style="width: 30%; text-align: right;">Đơn giá</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in order.items %}
+                    <tr>
+                        <td>
+                            <strong style="font-size: 15px; color: #0f172a; display: block; margin-bottom: 5px;">{{ item.book_title }}</strong>
+                            
+                            {% if order.status == 'Hoàn thành' or order.shipment.status == 'Giao thành công' %}
+                            <form action="/add-review/" method="POST" class="review-box">
+                                {% csrf_token %}
+                                <input type="hidden" name="book_id" value="{{ item.book_id }}">
+                                
+                                <label style="font-size: 12px; font-weight: bold; color: #b45309; display: block; margin-bottom: 5px;">Mức độ hài lòng:</label>
+                                <select name="rating">
+                                    <option value="5">⭐⭐⭐⭐⭐ (Tuyệt vời)</option>
+                                    <option value="4">⭐⭐⭐⭐ (Tốt)</option>
+                                    <option value="3">⭐⭐⭐ (Bình thường)</option>
+                                    <option value="2">⭐⭐ (Tệ)</option>
+                                    <option value="1">⭐ (Rất tệ)</option>
+                                </select>
+                                
+                                <div class="input-group">
+                                    <input type="text" name="comment" placeholder="Viết cảm nhận của bạn..." required>
+                                    <button type="submit" class="btn-submit-review">Gửi đánh giá</button>
+                                </div>
+                            </form>
+                            {% else %}
+                                <div style="margin-top: 8px; font-size: 12px; color: #94a3b8; font-style: italic;">
+                                    (Tính năng đánh giá mở khi giao hàng thành công)
+                                </div>
+                            {% endif %}
+                        </td>
+                        <td style="text-align: center; font-weight: bold; color: #475569;">x{{ item.quantity }}</td>
+                        <td style="text-align: right; color: #e11d48; font-weight: bold; font-size: 15px;">{{ item.price }}đ</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            
+            <div class="price-summary">
+                {% if order.voucher_code %}
+                    <p style="font-size: 14px; color: #059669; margin: 0 0 5px 0;">Voucher áp dụng: <strong>{{ order.voucher_code }}</strong> (-{{ order.discount_amount }}đ)</p>
+                {% endif %}
+                <p style="margin: 0;">Tổng thanh toán: <strong style="color: #e11d48; font-size: 22px;">{{ order.total_amount }} VNĐ</strong></p>
+            </div>
+        </div>
+
+        <div class="info-grid">
+            <div class="section">
+                <h3>🚚 Vận chuyển</h3>
+                <div class="info-card">
+                    <p><strong>Người nhận:</strong> {{ request.session.customer_name }}</p>
+                    <p><strong>Địa chỉ:</strong> {{ order.address }}</p>
+                    <hr style="border:none; border-top: 1px solid #cbd5e1; margin: 15px 0;">
+                    {% if order.shipment %}
+                        <p><strong>Mã vận đơn:</strong> <span style="color:#2563eb; font-weight:bold">{{ order.shipment.tracking_code }}</span></p>
+                        <p><strong>Vận chuyển:</strong> {{ order.shipment.carrier }}</p>
+                        <p><strong>Trạng thái:</strong> <span style="color:#d97706; font-weight: bold;">{{ order.shipment.status }}</span></p>
+                    {% else %}
+                        <p style="color:#94a3b8">Đang chờ cập nhật thông tin...</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="section">
+                <h3>💳 Thanh toán</h3>
+                <div class="info-card">
+                    {% if order.payment %}
+                        <p><strong>Hình thức:</strong> 
+                            {% if order.payment.payment_method == 'cod' %}
+                                💵 Nhận hàng thanh toán (COD)
+                            {% else %}
+                                💳 Thanh toán VNPay
+                            {% endif %}
+                        </p>
+                        <p><strong>Số tiền:</strong> <span style="color:#e11d48; font-weight:bold;">{{ order.payment.amount }} VNĐ</span></p>
+                        <p><strong>Trạng thái:</strong> 
+                            {% if order.payment.status == 'Pending' %}
+                                <span style="color:#d97706; font-weight:bold;">Chờ thanh toán</span>
+                            {% else %}
+                                <span style="color:#059669; font-weight:bold;">{{ order.payment.status }}</span>
+                            {% endif %}
+                        </p>
+                    {% else %}
+                        <p style="color:#dc2626">⚠️ Đơn hàng cũ chưa liên kết thanh toán.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

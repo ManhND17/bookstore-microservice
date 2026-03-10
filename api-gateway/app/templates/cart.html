@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Giỏ hàng của bạn</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background-color: #f4f7f6; padding: 20px; color: #333; }
+        .cart-container { max-width: 900px; margin: 0 auto; background: white; border-radius: 10px; padding: 30px; box-shadow: 0 5px 15px rgba(0,0,0,0.05); }
+        .header-top { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #ecf0f1; padding-bottom: 15px; margin-bottom: 20px; }
+        h2 { margin: 0; color: #2c3e50; }
+        .back-link { text-decoration: none; color: #3498db; font-weight: bold; }
+        .back-link:hover { text-decoration: underline; }
+        
+        .cart-table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+        .cart-table th, .cart-table td { padding: 15px; text-align: left; border-bottom: 1px solid #ecf0f1; }
+        .cart-table th { background-color: #f8f9fa; color: #2c3e50; font-weight: bold; }
+        .cart-table tr:hover { background-color: #fafbfc; }
+        .text-right { text-align: right !important; }
+        .text-center { text-align: center !important; }
+        
+        .total-section { display: flex; justify-content: flex-end; align-items: center; padding-top: 15px; font-size: 20px; color: #2c3e50; }
+        .total-price { font-size: 24px; font-weight: bold; color: #e74c3c; margin-left: 15px; }
+        
+        .empty-cart { text-align: center; padding: 50px 0; color: #7f8c8d; font-size: 18px; }
+        
+        /* Đã sửa css cho nút bấm (do dùng form button thay vì thẻ a) */
+        .btn-checkout { display: block; width: 100%; border: none; cursor: pointer; text-align: center; background-color: #27ae60; color: white; padding: 15px; text-decoration: none; border-radius: 6px; font-size: 18px; font-weight: bold; margin-top: 20px; transition: 0.3s; }
+        .btn-checkout:hover { background-color: #2ecc71; }
+        
+        /* Thêm CSS cho thông báo */
+        .alert { padding: 15px; border-radius: 6px; text-align: center; margin-bottom: 20px; font-size: 18px; font-weight: bold; }
+        .alert-success { background-color: #d4edda; color: #27ae60; border: 1px solid #c3e6cb; }
+        .alert-danger { background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+    </style>
+</head>
+<body>
+    <div class="cart-container">
+        <div class="header-top">
+            <h2>🛒 Giỏ hàng của {{ request.session.customer_name|default:"bạn" }}</h2>
+            <a href="/books/" class="back-link">🔙 Tiếp tục mua sắm</a>
+        </div>
+
+        {% if message %}
+            <div class="alert alert-success">{{ message }}</div>
+        {% endif %}
+        
+        {% if error %}
+            <div class="alert alert-danger">{{ error }}</div>
+        {% endif %}
+
+        {% if items %}
+            <table class="cart-table">
+                <thead>
+                    <tr>
+                        <th class="text-center">Mã Sách</th>
+                        <th>Tên Sách</th>
+                        <th class="text-right">Đơn giá</th>
+                        <th class="text-center">Số lượng</th>
+                        <th class="text-right">Thành tiền</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in items %}
+                        <tr>
+                            <td class="text-center">#{{ item.book_id }}</td>
+                            <td><strong>{{ item.title }}</strong></td>
+                            <td class="text-right">{{ item.price }} VNĐ</td>
+                            <td class="text-center">
+                                <span style="background: #e67e22; color: #fff; padding: 4px 10px; border-radius: 20px;">{{ item.quantity }}</span>
+                            </td>
+                            <td class="text-right" style="font-weight: bold; color: #e67e22;">{{ item.total_price }} VNĐ</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+            <div class="total-section">
+                <span>Tổng tiền thanh toán:</span>
+                <span class="total-price">{{ total_cart_price }} VNĐ</span>
+            </div>
+
+            <form action="/checkout/" method="POST">
+                {% csrf_token %}
+                <input type="hidden" name="total_amount" value="{{ total_cart_price }}">
+                <a href="/checkout/" class="btn-checkout">💳 Đi đến Thanh toán</a>
+            </form>
+
+        {% else %}
+            {% if not message %}
+                <div class="empty-cart">
+                    Giỏ hàng của bạn đang trống rỗng. <br>
+                    <a href="/books/" style="color: #3498db; display: inline-block; margin-top: 10px;">Đi chọn vài cuốn sách nhé!</a>
+                </div>
+            {% endif %}
+        {% endif %}
+    </div>
+</body>
+</html>
